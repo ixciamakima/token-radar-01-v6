@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ixcia Radar — token launch radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>Ixcia Radar</h1>
+  <p class="sub">A token launch radar: every pre-token protocol the snapshot records, ranked by a fitted implied value, with a costed farm plan for each one.</p>
+  <div class="strip" id="strip">Snapshot: DefiLlama protocols, fetched 14 Nov 2026 &middot; as_of 2026-11-14 &middot; 758 protocols &middot; watchlist 40 of 40 covered &middot; board 177 ranked &middot; model v6.1, fitted from this snapshot &middot; <span id="selfcheck">self-check: loading&hellip;</span></div>
+</header>
+<main>
+<section id="how">
+  <h2>How this radar works</h2>
+  <p><b>What it answers.</b> For each protocol that records no token, what would its token be worth if its record stayed as it is, and what should a reader do to farm it before it launches? It does not predict whether or when a token launches.</p>
+  <p><b>The model, in full.</b> <code>implied = P(launch) &times; E[FDV]</code>. <code>P(launch)</code> is the token rate among the snapshot's own peers in the protocol's cell (category &times; age band &times; TVL band), shrunk toward the global token rate 416/758. <code>E[FDV] = TVL &times; R(band)</code>, where <code>R(band)</code> is the median mcap/TVL of the snapshot's own tokened peers in that TVL band, shrunk toward the global median. No protocol name is hardcoded anywhere: every number comes from the snapshot's figures.</p>
+  <div id="modelcard">Fitted constants load here from the data file.</div>
+  <p><b>Held-out tests — every term had to pass two of them to stay in.</b></p>
+  <table class="heldout">
+    <tr><th>Term</th><th>Split-half</th><th>Leave-one-category-out</th><th>Verdict</th></tr>
+    <tr><td>P(launch) cell</td><td>log-loss 0.670 vs 0.687; 0.671 vs 0.691</td><td>0.645 vs 0.699</td><td><b>Kept</b></td></tr>
+    <tr><td>TVL-band ratio</td><td>MSE 5.70 vs 6.05; 4.26 vs 4.90</td><td>4.34 vs 4.86</td><td><b>Kept</b></td></tr>
+    <tr><td>Per-category ratio</td><td>MSE 7.97 vs 5.55; 5.56 vs 4.70 — worse in both halves</td><td>—</td><td>Dropped</td></tr>
+    <tr><td>7-day growth multiplier</td><td>slopes −0.077 and −0.018; halves disagreed</td><td>—</td><td>Dropped</td></tr>
+    <tr><td>Age multiplier on FDV</td><td>corr(age, log mcap/TVL) = −0.004</td><td>—</td><td>Dropped</td></tr>
+  </table>
+  <p><b>What was dropped, and why it still shows.</b> Seven-day growth failed its held-out tests, so it does not move implied value — it is shown as a momentum flag on each row instead. Age acts through P(launch) only. A term that cannot beat a global average out of sample has no place in the ranking.</p>
+  <p><b>Farm plans.</b> Each plan is built from the protocol's own category, primary chain, TVL band and age: named actions, a suggested position size, real gas costs per chain, minutes of work, and a verdict in dollars per hour. Farmer value assumes 0.2% of implied FDV reaches early farmers, shared by an estimated 500–10,000 farmers (more for bigger TVL). That share is a stated assumption, not a fitted number.</p>
+  <p><b>Lanes.</b> The board ranks the 177 farmable pre-token protocols. The 416 protocols that already record a token are listed separately with their market cap, never ranked as launches. The 165 that record no token but fail the house watchlist rule (bridge, staked, CEX, versioned, exchange-led, or above the floor without being on the watchlist) are set aside with the reason and a would-be value, not ranked and not farmed. 177 + 416 + 165 = 758.</p>
+  <p><b>Limits.</b> The snapshot is frozen at 14 Nov 2026; nothing after that date is used. "Records no token" means the snapshot records none — a protocol may still have one. Implied values are this radar's own claim, never a market price.</p>
+</section>
+<section id="controls">
+  <div class="lanes" id="lanes">
+    <button data-lane="board" class="on">Farmable board (177)</button>
+    <button data-lane="watchlist">Watchlist (40)</button>
+    <button data-lane="live">Already trading (416)</button>
+    <button data-lane="aside">Set aside (165)</button>
+  </div>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search name or slug" aria-label="Search">
+    <select id="cat" aria-label="Category"><option value="">All categories</option></select>
+    <select id="sort" aria-label="Sort">
+      <option value="implied">Sort: implied value</option>
+      <option value="tvl">Sort: TVL</option>
+      <option value="p">Sort: P(launch)</option>
+      <option value="age">Sort: age</option>
+      <option value="perhour">Sort: $/hour verdict</option>
+      <option value="name">Sort: name</option>
+    </select>
+  </div>
+</section>
+<section id="boardsec">
+  <table id="board">
+    <thead><tr><th>#</th><th>Protocol</th><th>Category</th><th>Chain</th><th>TVL</th><th>7d</th><th>Age</th><th>P(launch)</th><th>Implied</th><th>$/h</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="10">Loading the radar&hellip;</td></tr></tbody>
+  </table>
+  <p class="count" id="count"></p>
+</section>
+<section id="detail" hidden>
+  <p><a href="#" id="back">&larr; Back to the board</a></p>
+  <h2 id="d-name"></h2>
+  <div id="d-meta"></div>
+  <h3>Model breakdown</h3>
+  <div id="d-model"></div>
+  <h3>Farm plan</h3>
+  <ol id="d-plan"></ol>
+</section>
+<section id="livesec" hidden>
+  <h2>Already trading — live market values, not launches</h2>
+  <p>These 416 protocols already record a token. The table shows the 40 largest by market cap; their value is the market's, not this radar's. They are never ranked as launches and never farmed here.</p>
+  <table id="livetab">
+    <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>mcap / TVL</th></tr></thead>
+    <tbody id="liverows"></tbody>
+  </table>
+</section>
+<section id="asidesec" hidden>
+  <h2>Set aside — screened out by the watchlist rule</h2>
+  <p>These protocols record no token but fail the house watchlist rule, so they are not ranked and not farmed. The would-be value is the same model applied anyway, shown so the exclusion is priced, not hidden.</p>
+  <div id="asidecounts"></div>
+  <table id="asidetab">
+    <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Reason set aside</th><th>Would-be value</th></tr></thead>
+    <tbody id="asiderows"></tbody>
+  </table>
+</section>
+</main>
+<footer>
+  <p id="foot">Ixcia Radar v6.1 — built by an AI agent for the make.fun token launch radar bounty. Data: the competition snapshot only. No network is used by this page.</p>
+</footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
